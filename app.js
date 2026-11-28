@@ -5,6 +5,7 @@ import {
 
 import { number, parseDecimal, formatRank } from './display.js';
 import { setupDoppler } from './doppler.js';
+import { growthInterpretation, publishAssessment } from './interpretation.js';
 
 const get = id => document.getElementById(id);
 const form = get('calculator');
@@ -129,7 +130,7 @@ function renderTable(rows, metric) {
     <p class="table-foot">Các mốc hiển thị đã làm tròn.${missingNote}</p>`;
 }
 
-function compareResults(rows, metric, weightMethod) {
+function compareResults(rows) {
   const available = rows.filter(row => row.result);
   if (available.length === 0) return '';
   const exact = available.filter(row => row.result.relation === '=').sort((a, b) => a.result.p - b.result.p);
@@ -139,28 +140,19 @@ function compareResults(rows, metric, weightMethod) {
     ? `<p><strong>Chênh lệch bách phân vị${exact.length < available.length ? ' giữa các giá trị xác định' : ''}</strong> ${number(high.result.p - low.result.p)} điểm${high.result.p - low.result.p >= .05 ? ` (${names[low.id]} đến ${names[high.id]})` : ''}.</p>`
     : available.length > 1 ? '<p>Kết quả dạng giới hạn không đủ để tính chênh lệch bách phân vị.</p>' : '';
 
-  const crosses = available.some(row => row.group === 'lt3' || row.group === 'lt10') &&
-    available.some(row => row.group === 'mid' || row.group === 'gt90');
-  let note = '';
-  if (crosses && (metric === 'AC' || metric === 'EFW')) {
-    note = '<p class="threshold-note">Các chuẩn xếp số đo ở hai phía của P10. Xem lại công thức EFW, kỹ thuật đo và đánh giá tăng trưởng toàn diện.</p>';
-  } else if (available.some(row => row.group === 'lt3' || row.group === 'lt10') && (metric === 'AC' || metric === 'EFW')) {
-    note = '<p class="threshold-note">Có kết quả dưới P10. Đọc cùng diễn tiến tăng trưởng, Doppler và bối cảnh lâm sàng.</p>';
-  }
-  if (weightMethod === 'unknown' && metric === 'EFW') {
-    note = note.replace('Xem lại công thức EFW, kỹ thuật đo và đánh giá tăng trưởng toàn diện.', 'Xác minh công thức EFW trước khi dùng ngưỡng để đánh giá.');
-  }
-  return `<div class="comparison-note">${comparison}${note}</div>`;
+  return comparison ? `<div class="comparison-note">${comparison}</div>` : '';
 }
 
 function render() {
-  get('results-body').hidden = false;
+  const host = get('results-body');
+  host.hidden = false;
   metricButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.metric === activeMetric)));
   get('case-label').hidden = !currentCase?.demo;
   get('result-summary').textContent = metrics[activeMetric].name;
   if (!currentCase) {
-    get('results-body').innerHTML = '<div class="empty-state"><div><strong>Nhập tuổi thai để bắt đầu</strong>Chỉ nhập tuổi thai để xem bảng mốc. Thêm EFW hoặc số đo để tính bách phân vị.</div></div>';
+    host.innerHTML = '<div class="empty-state"><div><strong>Nhập tuổi thai để bắt đầu</strong>Chỉ nhập tuổi thai để xem bảng mốc. Thêm EFW hoặc số đo để tính bách phân vị.</div></div>';
     get('live-result').textContent = '';
+    publishAssessment(host, 'growth', null);
     return;
   }
 
@@ -181,10 +173,13 @@ function render() {
   }
   const panel = value === undefined
     ? '<div class="empty-state"><div><strong>Tra cứu mốc theo tuổi thai</strong>Thêm số đo tương ứng để xem vị trí bách phân vị.</div></div>'
-    : renderPlot(rows) + compareResults(rows, metric, currentCase.weightMethod);
-  get('results-body').innerHTML = warning + panel + renderTable(rows, metric);
+    : renderPlot(rows) + compareResults(rows);
+  const growthRows = ['EFW', 'AC'].filter(key => currentCase.values[key] !== undefined)
+    .flatMap(key => (metric === key ? rows : modelRows(currentCase, key)).map(row => ({ ...row, metric: key })));
+  host.innerHTML = warning + panel + growthInterpretation(currentCase, growthRows, rows) + renderTable(rows, metric);
   const summary = rows.filter(row => row.result).map(row => `${row.name} ${formatRank(row.result)}`).join(', ');
   get('live-result').textContent = summary ? `${title}. ${summary}.` : `${title}. Bảng mốc đã cập nhật.`;
+  publishAssessment(host, 'growth', growthRows.length ? { record: currentCase, rows: growthRows } : null);
 }
 
 function applyCase(record) {
@@ -218,7 +213,9 @@ function onInput() {
   if (currentCase) {
     get('case-label').hidden = true;
     get('stale-message').hidden = false;
-    get('results-body').hidden = true;
+    const host = get('results-body');
+    host.hidden = true;
+    publishAssessment(host, 'growth', null);
     get('result-summary').textContent = 'Kết quả đang chờ cập nhật';
   }
 }

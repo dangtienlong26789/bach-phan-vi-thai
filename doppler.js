@@ -1,5 +1,6 @@
 import { dopplerReference, rank, validAge } from './models.js';
 import { number, parseDecimal, formatRank } from './display.js';
+import { dopplerInterpretation, publishAssessment } from './interpretation.js';
 
 const indicators = [
   { id: 'UA', label: 'UA-PI', name: 'Động mạch rốn', color: 'cyan', limit: 95, direction: '>' },
@@ -99,6 +100,7 @@ export function setupDoppler(getGrowthAge) {
     results.innerHTML = `<div class="empty-state"><div><strong>Tra cứu theo tuổi thai</strong>${message}</div></div>`;
     live.textContent = '';
     hasResult = false;
+    publishAssessment(results, 'doppler', null);
   }
 
   function calculate(demo = false) {
@@ -110,6 +112,8 @@ export function setupDoppler(getGrowthAge) {
     if (!validAge(weeks, days)) {
       const validWeek = Number.isInteger(weeks) && weeks >= 10 && weeks <= 42;
       fail('Nhập tuần tuổi thai và số ngày từ 0 đến 6.', validWeek ? dayField : weekField);
+      results.hidden = true;
+      publishAssessment(results, 'doppler', null);
       return;
     }
 
@@ -122,6 +126,7 @@ export function setupDoppler(getGrowthAge) {
     if (uaRef.unavailable) {
       results.innerHTML = `<p class="callout">${uaRef.unavailable}</p>`;
       live.textContent = uaRef.unavailable;
+      publishAssessment(results, 'doppler', null);
       return;
     }
 
@@ -137,18 +142,18 @@ export function setupDoppler(getGrowthAge) {
         fail(`Kiểm tra ${label}. Nhập số dương, dùng dấu phẩy hoặc dấu chấm cho phần thập phân.`,
           id === 'CPR' && cpr !== null ? input('UA') : input(id));
         results.hidden = true;
+        publishAssessment(results, 'doppler', null);
         return;
       }
     }
 
     const rows = indicators.map(indicator =>
       assess(indicator, dopplerReference(indicator.id, weeks, days), values[indicator.id]));
-    const flags = rows.filter(row => row.flagged).map(row => `${row.label} ${row.direction} P${row.limit}`);
     const plot = rows.some(row => row.result) ? renderPlot(rows) : '';
-    const warning = flags.length ? `<p class="callout">${flags.join(' · ')}</p>` : '';
-    results.innerHTML = plot + warning + renderTable(rows);
+    results.innerHTML = plot + dopplerInterpretation(rows) + renderTable(rows);
     const spoken = rows.filter(row => row.result).map(row => `${row.label} ${formatDopplerRank(row.result)}`);
     live.textContent = spoken.length ? spoken.join(', ') : 'Bảng mốc Doppler đã cập nhật.';
+    publishAssessment(results, 'doppler', spoken.length ? { weeks, days, rows } : null);
   }
 
   function useGrowthAge() {
@@ -165,6 +170,7 @@ export function setupDoppler(getGrowthAge) {
     syncRatio();
     if (hasResult) {
       results.hidden = true;
+      publishAssessment(results, 'doppler', null);
       stale.hidden = false;
       caseLabel.hidden = true;
       summary.textContent = 'Kết quả đang chờ cập nhật';

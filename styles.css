@@ -116,8 +116,16 @@ select { appearance: none; padding-right: 1.9rem; font-size: .88rem; background-
 .omitted { grid-column: 2 / -1; color: var(--muted); font-size: .8rem; }
 .comparison-note { display: grid; gap: .35rem; margin: .75rem 0; color: var(--muted); font-size: .88rem; }
 .comparison-note strong { color: #e5eff9; }
-.comparison-note .threshold-note { color: var(--amber); }
 #results-body > .callout { margin: .65rem 0; }
+.result-guide { background: #102939; border: 1px solid #315467; border-radius: 11px; padding: .8rem .9rem; margin: .85rem 0; }
+.result-guide.review { background: #27262b; border-color: #634e3e; }
+.result-guide h3 { font-size: 1rem; }
+.result-guide.review h3 { color: #ffdcab; }
+.result-guide p { color: #d9e6f1; font-size: .9rem; margin-top: .3rem; }
+.result-guide a, .movement-note a { font-size: .82rem; display: inline-block; margin-top: .3rem; }
+.movement-note { font-size: .86rem; color: #c6d5e4; border-top: 1px solid var(--line-muted); padding-top: .72rem; margin-top: .75rem; }
+.movement-note strong { color: #ffdcab; }
+.movement-note a { margin-top: 0; }
 .empty-state { display: grid; align-content: center; min-height: 11rem; padding: 1.1rem 1rem; margin-bottom: 1rem; border: 1px dashed #3b536b; border-radius: 12px; color: var(--muted); }
 .empty-state strong { color: var(--text); display: block; margin-bottom: .3rem; }
 .table-shell { border: 1px solid var(--line); border-radius: 11px; overflow: auto; }
@@ -189,6 +197,5 @@ tbody td.missing { color: var(--muted); }
   th, td { padding-inline: .46rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-
 .patient-guide { margin: 0 0 1.15rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-low); color: var(--muted); font-size: .9rem; }
 .patient-guide strong { color: var(--text); }
